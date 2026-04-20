@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  survival-bot:
+    build: .
+    container_name: survival_bot
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/survival_db
+      SPRING_DATASOURCE_USERNAME: pguser
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      TELEGRAM_BOT_TOKEN: ${BOT_TOKEN}
+      SPRING_JPA_SHOW_SQL: "false"
+    networks:
+      - survival-network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: survival_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: survival_db
+      POSTGRES_USER: pguser
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pguser -d survival_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - survival-network
+
+volumes:
+  postgres_data:
+
+networks:
+  survival-network:
+    driver: bridge
